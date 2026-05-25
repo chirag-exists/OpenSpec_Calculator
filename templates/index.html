@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenSpec Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator">
+            <div class="display">
+                <div class="expression" id="expression"></div>
+                <div class="result" id="result">0</div>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-function" onclick="clearAll()">AC</button>
+                <button class="btn btn-function" onclick="toggleSign()">+/−</button>
+                <button class="btn btn-function" onclick="percentage()">%</button>
+                <button class="btn btn-operator" onclick="setOperator('divide')">÷</button>
+
+                <button class="btn btn-number" onclick="appendNumber('7')">7</button>
+                <button class="btn btn-number" onclick="appendNumber('8')">8</button>
+                <button class="btn btn-number" onclick="appendNumber('9')">9</button>
+                <button class="btn btn-operator" onclick="setOperator('multiply')">×</button>
+
+                <button class="btn btn-number" onclick="appendNumber('4')">4</button>
+                <button class="btn btn-number" onclick="appendNumber('5')">5</button>
+                <button class="btn btn-number" onclick="appendNumber('6')">6</button>
+                <button class="btn btn-operator" onclick="setOperator('subtract')">−</button>
+
+                <button class="btn btn-number" onclick="appendNumber('1')">1</button>
+                <button class="btn btn-number" onclick="appendNumber('2')">2</button>
+                <button class="btn btn-number" onclick="appendNumber('3')">3</button>
+                <button class="btn btn-operator" onclick="setOperator('add')">+</button>
+
+                <button class="btn btn-number btn-wide" onclick="appendNumber('0')">0</button>
+                <button class="btn btn-number" onclick="appendDecimal()">.</button>
+                <button class="btn btn-equals" onclick="calculate()">=</button>
+            </div>
+        </div>
+        <p class="footer-text">Built by VibeCode 🎵</p>
+    </div>
+
+    <script>
+        let currentNumber = '0';
+        let previousNumber = '';
+        let currentOperator = null;
+        let shouldResetDisplay = false;
+
+        const resultDisplay = document.getElementById('result');
+        const expressionDisplay = document.getElementById('expression');
+
+        const operatorSymbols = {
+            'add': '+',
+            'subtract': '−',
+            'multiply': '×',
+            'divide': '÷'
+        };
+
+        function updateDisplay() {
+            resultDisplay.textContent = currentNumber;
+            if (previousNumber && currentOperator) {
+                expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator];
+            }
+        }
+
+        function appendNumber(num) {
+            if (shouldResetDisplay) {
+                currentNumber = '0';
+                shouldResetDisplay = false;
+            }
+            if (currentNumber === '0' && num !== '.') {
+                currentNumber = num;
+            } else {
+                currentNumber += num;
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (shouldResetDisplay) {
+                currentNumber = '0';
+                shouldResetDisplay = false;
+            }
+            if (!currentNumber.includes('.')) {
+                currentNumber += '.';
+            }
+            updateDisplay();
+        }
+
+        function setOperator(op) {
+            if (currentOperator && !shouldResetDisplay) {
+                calculate();
+            }
+            previousNumber = currentNumber;
+            currentOperator = op;
+            shouldResetDisplay = true;
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentNumber !== '0') {
+                currentNumber = currentNumber.startsWith('-')
+                    ? currentNumber.slice(1)
+                    : '-' + currentNumber;
+            }
+            updateDisplay();
+        }
+
+        function percentage() {
+            currentNumber = (parseFloat(currentNumber) / 100).toString();
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentNumber = '0';
+            previousNumber = '';
+            currentOperator = null;
+            shouldResetDisplay = false;
+            expressionDisplay.textContent = '';
+            resultDisplay.textContent = '0';
+        }
+
+        async function calculate() {
+            if (!currentOperator || !previousNumber) return;
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        num1: parseFloat(previousNumber),
+                        num2: parseFloat(currentNumber),
+                        operation: currentOperator
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
+                    currentNumber = 'Error';
+                    resultDisplay.textContent = data.error;
+                    previousNumber = '';
+                    currentOperator = null;
+                    shouldResetDisplay = true;
+                    return;
+                }
+
+                expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
+                let result = data.result;
+                // Format: remove trailing zeros after decimal
+                if (Number.isFinite(result)) {
+                    result = parseFloat(result.toFixed(10)).toString();
+                }
+                currentNumber = result.toString();
+                resultDisplay.textContent = currentNumber;
+                previousNumber = '';
+                currentOperator = null;
+                shouldResetDisplay = true;
+            } catch (err) {
+                resultDisplay.textContent = 'Error';
+                shouldResetDisplay = true;
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            else if (e.key === '.') appendDecimal();
+            else if (e.key === '+') setOperator('add');
+            else if (e.key === '-') setOperator('subtract');
+            else if (e.key === '*') setOperator('multiply');
+            else if (e.key === '/') { e.preventDefault(); setOperator('divide'); }
+            else if (e.key === 'Enter' || e.key === '=') calculate();
+            else if (e.key === 'Escape') clearAll();
+            else if (e.key === 'Backspace') {
+                currentNumber = currentNumber.length > 1 ? currentNumber.slice(0, -1) : '0';
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
