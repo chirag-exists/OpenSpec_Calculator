@@ -1,0 +1,8 @@
+schema: spec-driven
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+context: |
+  Tech stack: Python, Flask, HTML, CSS, JavaScript (Vanilla).
+  We use clean separation of concerns and clear error transparency.
+  Domain: Simple Arithmetic Calculator.

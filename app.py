@@ -17,7 +17,7 @@ Constitution Reference:
   - Principle 4: Error Transparency
 """
 
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 # ---------------------------------------------------------------------------
 # Application Setup
@@ -31,10 +31,10 @@ app = Flask(__name__)
 # Spec Reference: spec.md Section 1.1 (Operations Table)
 # ---------------------------------------------------------------------------
 OPERATIONS = {
-    'add':      lambda a, b: a + b,
-    'subtract': lambda a, b: a - b,
-    'multiply': lambda a, b: a * b,
-    'divide':   lambda a, b: a / b,
+    "add": lambda a, b: a + b,
+    "subtract": lambda a, b: a - b,
+    "multiply": lambda a, b: a * b,
+    "divide": lambda a, b: a / b,
 }
 
 
@@ -42,17 +42,18 @@ OPERATIONS = {
 # Routes
 # ---------------------------------------------------------------------------
 
-@app.route('/')
+
+@app.route("/")
 def index():
     """
     Serve the calculator UI.
 
     Technical Plan Reference: Section 4.1 (Route: GET /)
     """
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/calculate', methods=['POST'])
+@app.route("/calculate", methods=["POST"])
 def calculate():
     """
     Perform an arithmetic calculation.
@@ -83,37 +84,37 @@ def calculate():
     data = request.get_json()
 
     # Step 1-2: Validate required fields
-    num1 = data.get('num1')
-    num2 = data.get('num2')
-    operation = data.get('operation')
+    num1 = data.get("num1")
+    num2 = data.get("num2")
+    operation = data.get("operation")
 
     if num1 is None or num2 is None or operation is None:
-        return jsonify({'error': 'Missing required fields'}), 400
+        return jsonify({"error": "Missing required fields"}), 400
 
     # Step 3: Validate number format
     try:
         num1 = float(num1)
         num2 = float(num2)
     except (ValueError, TypeError):
-        return jsonify({'error': 'Invalid number format'}), 400
+        return jsonify({"error": "Invalid number format"}), 400
 
     # Step 4: Validate operation
     if operation not in OPERATIONS:
-        return jsonify({'error': 'Invalid operation'}), 400
+        return jsonify({"error": "Invalid operation"}), 400
 
     # Step 5: Check division by zero
-    if operation == 'divide' and num2 == 0:
-        return jsonify({'error': 'Division by zero'}), 400
+    if operation == "divide" and num2 == 0:
+        return jsonify({"error": "Division by zero"}), 400
 
     # Step 6: Perform computation
     result = OPERATIONS[operation](num1, num2)
 
     # Step 7: Return result
-    return jsonify({'result': result})
+    return jsonify({"result": result})
 
 
 # ---------------------------------------------------------------------------
 # Entry Point
 # ---------------------------------------------------------------------------
-if __name__ == '__main__':
+if __name__ == "__main__":
     app.run(debug=True, port=5000)
