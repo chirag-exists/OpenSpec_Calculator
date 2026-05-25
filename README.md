@@ -1,16 +1,37 @@
 # OpenSpec Calculator
 
-Calculator app done using **Vibe Coding** for the IITM Workshop Spec Driven Software Development.
+Calculator app built using **Spec-Driven Development (SDD)** for the IITM Workshop Spec Driven Software Development.
 
-## VibeCoded using OpenSpec
+## OpenSpec
 
-This calculator was built entirely through vibe coding — no formal specs, no planning docs, just vibes and code.
+This project was built following the [OpenSpec](https://github.com/Fission-AI/OpenSpec) Spec-Driven Development methodology. Every line of code traces back to a formal specification document.
 
-### Features
-- Basic arithmetic: **Add**, **Subtract**, **Multiply**, **Divide**
-- Beautiful dark-themed glassmorphism UI
-- Keyboard support
-- Error handling (division by zero, invalid inputs)
+### SDD Documents
+
+| Document | Purpose |
+|----------|---------|
+| [Constitution](openspec/constitution.md) | Core principles and rules governing development |
+| [Specification](openspec/spec.md) | Detailed functional & non-functional requirements |
+| [Technical Plan](openspec/technical_plan.md) | Architecture, file structure, and design system |
+| [Tasks](openspec/tasks.md) | Step-by-step implementation task breakdown |
+
+### SDD Workflow Used
+
+1. **Constitution** → Established the core principles (simplicity, correctness, separation of concerns)
+2. **Specification** → Defined every feature, edge case, and API contract
+3. **Technical Plan** → Designed the architecture and component breakdown
+4. **Task Breakdown** → Converted the plan into actionable implementation steps
+5. **Implementation** → Built the code following the specs exactly
+
+## Features
+
+- ✅ Basic arithmetic: **Add**, **Subtract**, **Multiply**, **Divide**
+- ✅ Beautiful dark-themed glassmorphism UI
+- ✅ Full keyboard support
+- ✅ Error handling (division by zero, invalid inputs)
+- ✅ Operation chaining
+- ✅ Percentage & sign toggle
+- ✅ Mobile responsive
 
 ## How to Run
 
@@ -19,8 +40,8 @@ pip install -r requirements.txt
 python app.py
 ```
 
-- Visit **http://localhost:5000/** to use the calculator UI
-- Use `POST /calculate` to call the API programmatically
+- Visit **http://localhost:5000/** to access the calculator UI with buttons and instant results.
+- Use `POST /calculate` to call the calculator API programmatically.
 
 ### API Usage
 
@@ -36,17 +57,16 @@ curl -X POST http://localhost:5000/calculate \
 ```
 
 ### Supported Operations
-| Operation  | Value       |
-|------------|-------------|
-| Addition   | `add`       |
-| Subtraction| `subtract`  |
-| Multiplication | `multiply` |
-| Division   | `divide`    |
 
-## UI
-
-Dark-themed calculator with glassmorphism design, animated background, and color-coded buttons.
+| Operation      | API Value    | Symbol |
+|----------------|-------------|--------|
+| Addition       | `add`       | +      |
+| Subtraction    | `subtract`  | −      |
+| Multiplication | `multiply`  | ×      |
+| Division       | `divide`    | ÷      |
 
 ## Tech Stack
+
 - **Backend:** Flask (Python)
 - **Frontend:** Vanilla HTML, CSS, JavaScript
+- **Methodology:** OpenSpec SDD

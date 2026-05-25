@@ -3,55 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OpenSpec Calculator</title>
+    <meta name="description" content="OpenSpec Calculator — A spec-driven development calculator built for the IITM Workshop.">
+    <title>OpenSpec Calculator — SDD</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <!--
+        OpenSpec Calculator — Frontend
+        ==============================
+        Spec Reference: openspec/spec.md
+        Technical Plan: openspec/technical_plan.md (Section 5: Frontend Design)
+        Constitution: Principle 1 (Simplicity), Principle 5 (Accessibility)
+
+        Display Layout (Spec Section 1.3):
+          - Expression line: shows previous number + operator
+          - Result line: shows current input or computed result
+
+        Button Grid (Technical Plan Section 5.2):
+          4 columns × 5 rows, with '0' spanning 2 columns
+    -->
     <div class="calculator-container">
         <div class="calculator">
+            <!-- Display Panel (Spec Section 1.3) -->
             <div class="display">
                 <div class="expression" id="expression"></div>
                 <div class="result" id="result">0</div>
             </div>
+
+            <!-- Button Grid (Technical Plan Section 5.2) -->
             <div class="buttons">
-                <button class="btn btn-function" onclick="clearAll()">AC</button>
-                <button class="btn btn-function" onclick="toggleSign()">+/−</button>
-                <button class="btn btn-function" onclick="percentage()">%</button>
-                <button class="btn btn-operator" onclick="setOperator('divide')">÷</button>
+                <!-- Row 1: Function buttons + divide -->
+                <button class="btn btn-function" id="btn-clear" onclick="clearAll()">AC</button>
+                <button class="btn btn-function" id="btn-sign" onclick="toggleSign()">+/−</button>
+                <button class="btn btn-function" id="btn-percent" onclick="percentage()">%</button>
+                <button class="btn btn-operator" id="btn-divide" onclick="setOperator('divide')">÷</button>
 
-                <button class="btn btn-number" onclick="appendNumber('7')">7</button>
-                <button class="btn btn-number" onclick="appendNumber('8')">8</button>
-                <button class="btn btn-number" onclick="appendNumber('9')">9</button>
-                <button class="btn btn-operator" onclick="setOperator('multiply')">×</button>
+                <!-- Row 2: 7, 8, 9, multiply -->
+                <button class="btn btn-number" id="btn-7" onclick="appendNumber('7')">7</button>
+                <button class="btn btn-number" id="btn-8" onclick="appendNumber('8')">8</button>
+                <button class="btn btn-number" id="btn-9" onclick="appendNumber('9')">9</button>
+                <button class="btn btn-operator" id="btn-multiply" onclick="setOperator('multiply')">×</button>
 
-                <button class="btn btn-number" onclick="appendNumber('4')">4</button>
-                <button class="btn btn-number" onclick="appendNumber('5')">5</button>
-                <button class="btn btn-number" onclick="appendNumber('6')">6</button>
-                <button class="btn btn-operator" onclick="setOperator('subtract')">−</button>
+                <!-- Row 3: 4, 5, 6, subtract -->
+                <button class="btn btn-number" id="btn-4" onclick="appendNumber('4')">4</button>
+                <button class="btn btn-number" id="btn-5" onclick="appendNumber('5')">5</button>
+                <button class="btn btn-number" id="btn-6" onclick="appendNumber('6')">6</button>
+                <button class="btn btn-operator" id="btn-subtract" onclick="setOperator('subtract')">−</button>
 
-                <button class="btn btn-number" onclick="appendNumber('1')">1</button>
-                <button class="btn btn-number" onclick="appendNumber('2')">2</button>
-                <button class="btn btn-number" onclick="appendNumber('3')">3</button>
-                <button class="btn btn-operator" onclick="setOperator('add')">+</button>
+                <!-- Row 4: 1, 2, 3, add -->
+                <button class="btn btn-number" id="btn-1" onclick="appendNumber('1')">1</button>
+                <button class="btn btn-number" id="btn-2" onclick="appendNumber('2')">2</button>
+                <button class="btn btn-number" id="btn-3" onclick="appendNumber('3')">3</button>
+                <button class="btn btn-operator" id="btn-add" onclick="setOperator('add')">+</button>
 
-                <button class="btn btn-number btn-wide" onclick="appendNumber('0')">0</button>
-                <button class="btn btn-number" onclick="appendDecimal()">.</button>
-                <button class="btn btn-equals" onclick="calculate()">=</button>
+                <!-- Row 5: 0 (wide), decimal, equals -->
+                <button class="btn btn-number btn-wide" id="btn-0" onclick="appendNumber('0')">0</button>
+                <button class="btn btn-number" id="btn-decimal" onclick="appendDecimal()">.</button>
+                <button class="btn btn-equals" id="btn-equals" onclick="calculate()">=</button>
             </div>
         </div>
-        <p class="footer-text">Built by VibeCode 🎵</p>
+        <p class="footer-text">Built with OpenSpec SDD 📋</p>
     </div>
 
     <script>
+        /**
+         * OpenSpec Calculator — Frontend Logic
+         * =====================================
+         *
+         * State Management (Technical Plan Section 5.3):
+         *   - currentNumber:      The number currently being entered (string)
+         *   - previousNumber:     The first operand, stored when operator is selected
+         *   - currentOperator:    The selected operation identifier
+         *   - shouldResetDisplay: Flag to clear display on next digit input
+         *
+         * API Communication (Technical Plan Section 5.4):
+         *   - Uses fetch() with POST to /calculate
+         *   - Sends JSON body, receives JSON response
+         *
+         * Keyboard Support (Spec Section 1.6):
+         *   - All keys mapped per specification table
+         */
+
+        // ── State Variables ──────────────────────────────────────────────
         let currentNumber = '0';
         let previousNumber = '';
         let currentOperator = null;
         let shouldResetDisplay = false;
 
+        // ── DOM References ───────────────────────────────────────────────
         const resultDisplay = document.getElementById('result');
         const expressionDisplay = document.getElementById('expression');
 
+        // ── Operator Symbol Map (Spec Section 1.1) ──────────────────────
         const operatorSymbols = {
             'add': '+',
             'subtract': '−',
@@ -59,13 +103,16 @@
             'divide': '÷'
         };
 
+        // ── Display Update (Spec Section 1.3) ───────────────────────────
         function updateDisplay() {
             resultDisplay.textContent = currentNumber;
             if (previousNumber && currentOperator) {
-                expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator];
+                expressionDisplay.textContent =
+                    previousNumber + ' ' + operatorSymbols[currentOperator];
             }
         }
 
+        // ── Number Input (Spec Section 1.2) ─────────────────────────────
         function appendNumber(num) {
             if (shouldResetDisplay) {
                 currentNumber = '0';
@@ -79,6 +126,7 @@
             updateDisplay();
         }
 
+        // ── Decimal Input (Spec Section 1.2) ────────────────────────────
         function appendDecimal() {
             if (shouldResetDisplay) {
                 currentNumber = '0';
@@ -90,7 +138,9 @@
             updateDisplay();
         }
 
+        // ── Operator Selection (Spec Section 1.4, 1.5) ──────────────────
         function setOperator(op) {
+            // Chaining: if operator already set, calculate first (Spec 1.5)
             if (currentOperator && !shouldResetDisplay) {
                 calculate();
             }
@@ -100,6 +150,7 @@
             updateDisplay();
         }
 
+        // ── Sign Toggle (Spec Section 1.2) ──────────────────────────────
         function toggleSign() {
             if (currentNumber !== '0') {
                 currentNumber = currentNumber.startsWith('-')
@@ -109,11 +160,13 @@
             updateDisplay();
         }
 
+        // ── Percentage (Spec Section 1.2) ────────────────────────────────
         function percentage() {
             currentNumber = (parseFloat(currentNumber) / 100).toString();
             updateDisplay();
         }
 
+        // ── Clear All (Spec Section 1.3) ─────────────────────────────────
         function clearAll() {
             currentNumber = '0';
             previousNumber = '';
@@ -123,6 +176,7 @@
             resultDisplay.textContent = '0';
         }
 
+        // ── Calculate via API (Spec Section 4, Technical Plan 5.4) ───────
         async function calculate() {
             if (!currentOperator || !previousNumber) return;
 
@@ -139,8 +193,10 @@
 
                 const data = await response.json();
 
+                // Error handling (Spec Section 3)
                 if (data.error) {
-                    expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
+                    expressionDisplay.textContent =
+                        previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
                     currentNumber = 'Error';
                     resultDisplay.textContent = data.error;
                     previousNumber = '';
@@ -149,9 +205,12 @@
                     return;
                 }
 
-                expressionDisplay.textContent = previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
+                // Success: display result (Spec Section 1.4 step 5)
+                expressionDisplay.textContent =
+                    previousNumber + ' ' + operatorSymbols[currentOperator] + ' ' + currentNumber;
+
                 let result = data.result;
-                // Format: remove trailing zeros after decimal
+                // Format: max 10 decimal places, remove trailing zeros (Spec 1.2)
                 if (Number.isFinite(result)) {
                     result = parseFloat(result.toFixed(10)).toString();
                 }
@@ -160,13 +219,15 @@
                 previousNumber = '';
                 currentOperator = null;
                 shouldResetDisplay = true;
+
             } catch (err) {
+                // Network error handling (Spec Section 3)
                 resultDisplay.textContent = 'Error';
                 shouldResetDisplay = true;
             }
         }
 
-        // Keyboard support
+        // ── Keyboard Support (Spec Section 1.6) ─────────────────────────
         document.addEventListener('keydown', (e) => {
             if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
             else if (e.key === '.') appendDecimal();
@@ -177,7 +238,9 @@
             else if (e.key === 'Enter' || e.key === '=') calculate();
             else if (e.key === 'Escape') clearAll();
             else if (e.key === 'Backspace') {
-                currentNumber = currentNumber.length > 1 ? currentNumber.slice(0, -1) : '0';
+                currentNumber = currentNumber.length > 1
+                    ? currentNumber.slice(0, -1)
+                    : '0';
                 updateDisplay();
             }
         });
